@@ -647,10 +647,26 @@ const GlobalStyle = () => (
   /* Spazio minimo tra strofe e ritornelli */
   .fade-in > div > div { margin-bottom: 6px !important; }
 
-  /* Margini pagina */
+  /* Margini pagina: 1cm su tutti i lati (minimo sicuro) */
   @page {
-    margin: 0.6cm 0.35cm 0.45cm 0.8cm;
+    margin: 1cm;
     size: A4;
+  }
+
+  .song-line {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Gap minimo tra riga accordi e testo, restando leggibile */
+  .chord-label {
+    line-height: 1.05 !important;
+  }
+
+  .print-two-columns {
+    column-count: 2;
+    column-gap: 1cm;
+    column-fill: auto;
   }
 }
 
@@ -1130,7 +1146,7 @@ function parseInlineMarkdown(text) {
 
 
 function ChordProLine({ line, showChords, transpose, fontSize, isChorus }) {
-  if (!line || line.trim() === "") return <div style={{ height: "1.9em" }} />;
+  if (!line || line.trim() === "") return <div className="song-line" style={{ height: "1.9em" }} />;
 
   const chordRegex = /\[([^\]]+)\]/g;
   const hasChord = /\[[^\]]+\]/.test(line);
@@ -1139,7 +1155,7 @@ function ChordProLine({ line, showChords, transpose, fontSize, isChorus }) {
     const clean = line.replace(/\[[^\]]+\]/g, "");
     const parts = parseInlineMarkdown(clean);
     return (
-      <pre className="song-content" style={{
+      <pre className="song-content song-line" style={{
         fontSize: `${fontSize}px`,
         fontWeight: isChorus ? 700 : 400,
         color: isChorus ? "var(--sky-700)" : "var(--gray-700)",
@@ -1199,7 +1215,7 @@ function ChordProLine({ line, showChords, transpose, fontSize, isChorus }) {
   }
 
   return (
-    <div style={{
+    <div className="song-line" style={{
       display: "flex",
       flexWrap: "wrap",
       alignItems: "flex-end",
@@ -1217,7 +1233,7 @@ function ChordProLine({ line, showChords, transpose, fontSize, isChorus }) {
               alignItems: "flex-start",
               whiteSpace: "pre",
             }}>
-              <span style={{
+              <span className="chord-label" style={{
                 fontSize: `${chordSize}px`,
                 fontWeight: 700,
                 color: "var(--sky-600)",
@@ -1264,7 +1280,7 @@ function ChordProLine({ line, showChords, transpose, fontSize, isChorus }) {
             flexDirection: "column",
             whiteSpace: "pre",
           }}>
-            <span style={{
+            <span className="chord-label" style={{
               lineHeight: `${chordHeightPx}px`,
               visibility: "hidden",
               fontSize: `${chordSize}px`,
@@ -1305,7 +1321,25 @@ function CantoViewer({ canto, onBack }) {
   );
   const [copied, setCopied] = useState(false);
   const handlePrint = useCallback(() => {
-    window.print();
+    const el = contentRef.current;
+    if (el) {
+      const heightPx = el.getBoundingClientRect().height;
+      const heightMm = heightPx * (25.4 / 96);
+      const a4UsableMm = 297 - 20;
+      if (heightMm > a4UsableMm) {
+        el.classList.add("print-two-columns");
+      }
+    }
+
+    const cleanup = () => {
+      contentRef.current?.classList.remove("print-two-columns");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+
+    requestAnimationFrame(() => {
+      window.print();
+    });
   }, []);
   const contentRef = useRef(null);
   const scrollIntervalRef = useRef(null);
@@ -1532,6 +1566,7 @@ function CantoViewer({ canto, onBack }) {
                 line === "__CHORUS_REPEAT__" ? (
                   <div
                     key={j}
+                    className="song-line"
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
