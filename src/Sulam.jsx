@@ -286,7 +286,7 @@ function transposeChord(chord, steps) {
   if (!bass) return mainT;
 
   const bassT = transposeSingleChordSymbol(bass, steps);
-  return `${mainT}/${bassT}`;
+  return `${mainT}/${bassT.toLowerCase()}`;
 }
 
 const BADGE_COLORS = {
@@ -959,7 +959,7 @@ function CantoCard({ canto, onClick, index }) {
         ))}
       </div>
 
-      {(canto.link_ascolto || /\[[^\]]+\]/.test(canto.Content || "")) && (
+      {(canto.link_ascolto || canto.has_chords) && (
   <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8 }}>
     {canto.link_ascolto && (
       <span style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--sky-400)", fontSize: "0.75rem", fontWeight: 600 }}>
