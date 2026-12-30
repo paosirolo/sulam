@@ -1651,15 +1651,114 @@ function CantoViewer({ canto, onBack }) {
                   return false;
                 }
               };
+              const isWordChar = (ch) => ch !== "" && /[\p{L}\p{N}]/u.test(ch);
+              let keyIdx = 0;
+
+              const renderFormattedText = (str) => {
+                if (!str) return null;
+                const out = [];
+                let buf = "";
+                const flushBuf = () => {
+                  if (buf) {
+                    out.push(buf);
+                    buf = "";
+                  }
+                };
+
+                let i = 0;
+                while (i < str.length) {
+                  // **grassetto**
+                  if (str[i] === "*" && str[i + 1] === "*" && i + 2 < str.length && !/\s/.test(str[i + 2])) {
+                    const closeIdx = str.indexOf("**", i + 2);
+                    if (closeIdx > i + 2 && !/\s/.test(str[closeIdx - 1])) {
+                      flushBuf();
+                      out.push(
+                        <strong key={`nb-${keyIdx++}`} style={{ fontWeight: 700 }}>
+                          {renderFormattedText(str.slice(i + 2, closeIdx))}
+                        </strong>
+                      );
+                      i = closeIdx + 2;
+                      continue;
+                    }
+                  }
+
+                  // *grassetto*
+                  if (str[i] === "*" && str[i + 1] !== "*" && i + 1 < str.length && !/\s/.test(str[i + 1])) {
+                    let closeIdx = -1;
+                    let j = i + 1;
+                    while (j < str.length) {
+                      if (str[j] === "*" && str[j + 1] === "*") {
+                        // Salta eventuale coppia **...** annidata
+                        const nestedClose = str.indexOf("**", j + 2);
+                        j = nestedClose !== -1 ? nestedClose + 2 : j + 2;
+                        continue;
+                      }
+                      if (str[j] === "*" && !/\s/.test(str[j - 1])) {
+                        closeIdx = j;
+                        break;
+                      }
+                      j++;
+                    }
+                    if (closeIdx > i + 1) {
+                      flushBuf();
+                      out.push(
+                        <strong key={`nb-${keyIdx++}`} style={{ fontWeight: 700 }}>
+                          {renderFormattedText(str.slice(i + 1, closeIdx))}
+                        </strong>
+                      );
+                      i = closeIdx + 1;
+                      continue;
+                    }
+                  }
+
+                  // _corsivo_ (non spezza parole come nome_file o nome_file_altro)
+                  if (
+                    str[i] === "_" &&
+                    i + 1 < str.length &&
+                    !/\s/.test(str[i + 1]) &&
+                    !isWordChar(i > 0 ? str[i - 1] : "")
+                  ) {
+                    let closeIdx = -1;
+                    let j = i + 1;
+                    while (j < str.length) {
+                      if (
+                        str[j] === "_" &&
+                        !/\s/.test(str[j - 1]) &&
+                        !isWordChar(j + 1 < str.length ? str[j + 1] : "")
+                      ) {
+                        closeIdx = j;
+                        break;
+                      }
+                      j++;
+                    }
+                    if (closeIdx > i + 1) {
+                      flushBuf();
+                      out.push(
+                        <em key={`ni-${keyIdx++}`} style={{ fontStyle: "italic" }}>
+                          {renderFormattedText(str.slice(i + 1, closeIdx))}
+                        </em>
+                      );
+                      i = closeIdx + 1;
+                      continue;
+                    }
+                  }
+
+                  buf += str[i];
+                  i++;
+                }
+
+                flushBuf();
+                return out;
+              };
+
               const text = canto.note.trim();
               const re = /\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>"]+)/g;
               const nodes = [];
               let last = 0;
-              let keyIdx = 0;
               let m;
               while ((m = re.exec(text)) !== null) {
                 if (m.index > last) {
-                  nodes.push(text.slice(last, m.index));
+                  nodes.push(...(renderFormattedText(text.slice(last, m.index)) || []));
                 }
                 if (m[1] !== undefined && m[2] !== undefined) {
                   const label = m[1];
@@ -1673,11 +1772,11 @@ function CantoViewer({ canto, onBack }) {
                         rel="noopener noreferrer"
                         style={linkStyle}
                       >
-                        {label}
+                        {renderFormattedText(label)}
                       </a>
                     );
                   } else {
-                    nodes.push(m[0]);
+                    nodes.push(...(renderFormattedText(m[0]) || []));
                   }
                 } else if (m[3] !== undefined) {
                   let url = m[3];
@@ -1714,13 +1813,13 @@ function CantoViewer({ canto, onBack }) {
                     );
                     if (trailing) nodes.push(trailing);
                   } else {
-                    nodes.push(m[0]);
+                    nodes.push(...(renderFormattedText(m[0]) || []));
                   }
                 }
                 last = m.index + m[0].length;
               }
               if (last < text.length) {
-                nodes.push(text.slice(last));
+                nodes.push(...(renderFormattedText(text.slice(last)) || []));
               }
               return nodes;
             })()}
