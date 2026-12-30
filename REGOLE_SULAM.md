@@ -10,7 +10,7 @@
 
 ## 2. Database Supabase e sicurezza
 Tabelle principali:
-- `sulam_canti`: `id`, `Title`, `Content` (testo in formato ChordPro), `Autori`, `Album`, `Anno`, `Tempo_Liturgico`, `Momento_Messa`, `Genere`, `link_ascolto`, `view_count`, `has_chords` (aggiornato automaticamente da un trigger), `note` (testo facoltativo per note editoriali o precisazioni sull'adattamento; mostrato in un riquadro separato sotto il canto con classe `no-print`, quindi non compare in stampa e non viene caricato nella query della Home).
+- `sulam_canti`: `id`, `Title`, `Content` (testo in formato ChordPro), `Autori`, `Album`, `Anno`, `Tempo_Liturgico`, `Momento_Messa`, `Genere`, `link_ascolto`, `view_count`, `has_chords` (aggiornato automaticamente da un trigger), `note` (testo facoltativo per note editoriali o precisazioni sull'adattamento; supporta link Markdown `[testo](https://...)` e URL nudi `http`/`https`; mostrato in un riquadro separato sotto il canto con classe `no-print`, quindi non compare in stampa e non viene caricato nella query della Home).
 - `liste`: `slug`, `titolo` (o `title`), `sottotitolo` (o `subtitle`), `canti_ids`.
 - `segnalazioni`: `canto_id`, `canto_titolo`, `messaggio`, `email_utente`.
 - `richieste_canti`: `titolo`, `testo`, `autori`, `album`, `anno`, `link_ascolto`, `email_utente`, `note`.

@@ -1636,7 +1636,94 @@ function CantoViewer({ canto, onBack }) {
               whiteSpace: "pre-line",
             }}
           >
-            {canto.note.trim()}
+            {(() => {
+              const linkStyle = {
+                color: "var(--sky-600)",
+                textDecoration: "underline",
+                fontWeight: 500,
+                overflowWrap: "anywhere",
+              };
+              const isSafeHttpUrl = (raw) => {
+                try {
+                  const u = new URL(raw);
+                  return u.protocol === "http:" || u.protocol === "https:";
+                } catch {
+                  return false;
+                }
+              };
+              const text = canto.note.trim();
+              const re = /\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>"]+)/g;
+              const nodes = [];
+              let last = 0;
+              let keyIdx = 0;
+              let m;
+              while ((m = re.exec(text)) !== null) {
+                if (m.index > last) {
+                  nodes.push(text.slice(last, m.index));
+                }
+                if (m[1] !== undefined && m[2] !== undefined) {
+                  const label = m[1];
+                  const href = m[2];
+                  if (isSafeHttpUrl(href)) {
+                    nodes.push(
+                      <a
+                        key={`nl-${keyIdx++}`}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={linkStyle}
+                      >
+                        {label}
+                      </a>
+                    );
+                  } else {
+                    nodes.push(m[0]);
+                  }
+                } else if (m[3] !== undefined) {
+                  let url = m[3];
+                  let trailing = "";
+                  while (url.length > 0) {
+                    const lastChar = url[url.length - 1];
+                    if (lastChar === "." || lastChar === "," || lastChar === ";" || lastChar === ":" || lastChar === "!" || lastChar === "?") {
+                      trailing = lastChar + trailing;
+                      url = url.slice(0, -1);
+                    } else if (lastChar === ")") {
+                      const opens = (url.match(/\(/g) || []).length;
+                      const closes = (url.match(/\)/g) || []).length;
+                      if (closes > opens) {
+                        trailing = lastChar + trailing;
+                        url = url.slice(0, -1);
+                      } else {
+                        break;
+                      }
+                    } else {
+                      break;
+                    }
+                  }
+                  if (isSafeHttpUrl(url)) {
+                    nodes.push(
+                      <a
+                        key={`nl-${keyIdx++}`}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={linkStyle}
+                      >
+                        {url}
+                      </a>
+                    );
+                    if (trailing) nodes.push(trailing);
+                  } else {
+                    nodes.push(m[0]);
+                  }
+                }
+                last = m.index + m[0].length;
+              }
+              if (last < text.length) {
+                nodes.push(text.slice(last));
+              }
+              return nodes;
+            })()}
           </p>
         </div>
       )}
