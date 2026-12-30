@@ -1602,6 +1602,45 @@ function CantoViewer({ canto, onBack }) {
         )}
       </div>
 
+      {/* Note editoriali */}
+      {typeof canto.note === "string" && canto.note.trim() !== "" && (
+        <div
+          className="no-print"
+          style={{
+            background: "var(--sky-50)",
+            borderLeft: "3px solid var(--sky-200)",
+            borderRadius: "0 var(--radius-sm) var(--radius-sm) 0",
+            padding: "12px 16px",
+            marginBottom: 20,
+            fontFamily: "'Montserrat', sans-serif",
+          }}
+        >
+          <div
+            style={{
+              fontSize: "0.7rem",
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+              color: "var(--gray-500)",
+              marginBottom: 4,
+            }}
+          >
+            Note
+          </div>
+          <p
+            style={{
+              margin: 0,
+              fontSize: "0.85rem",
+              lineHeight: 1.55,
+              color: "var(--gray-600)",
+              whiteSpace: "pre-line",
+            }}
+          >
+            {canto.note.trim()}
+          </p>
+        </div>
+      )}
+
       {/* Share link */}
       <div className="no-print" style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginBottom: 20 }}>
   <button

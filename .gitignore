@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .env.local
+
+# Strumenti privati locali (esclusi da GitHub e Vercel)
+tools/
